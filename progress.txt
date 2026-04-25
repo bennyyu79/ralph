@@ -83,3 +83,16 @@ Started: 2026-04-25
   - Use `useRef` for accumulating points array during drawing, `useState` for preview element
   - Don't use type predicate for `isShapeTool` — TypeScript narrows remaining types incorrectly
 ---
+
+## [2026-04-25] - US-007
+- What was implemented: Text element input with contentEditable overlay, text tool handling in Canvas
+- Files changed: client/src/components/TextInput.tsx (contentEditable component with Enter/Escape/blur handling), client/src/components/Canvas.tsx (onTextClick prop, text tool mouse handling), client/src/pages/Whiteboard.tsx (TextInput integration, text element creation)
+- **Learnings for future iterations:**
+  - TextInput uses contentEditable div with auto-focus via useEffect
+  - Canvas needs onTextClick callback prop to communicate text placement back to parent
+  - Text elements use native canvas fillText (not roughjs) for rendering
+  - Font size formula: strokeWidth * 8 + 12 (gives 28px for default strokeWidth=2)
+  - Text element width = text.length * 10, height = 20 (fixed)
+  - Confirm on Enter (no Shift), cancel on Escape, confirm on blur if non-empty
+  - Text renders on canvas but may not be visible in low-res screenshots (pixel check confirms presence)
+---
