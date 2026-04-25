@@ -1,3 +1,34 @@
 Progress log for Collaborative Whiteboard MVP
 Branch: ralph/collaborative-whiteboard
 Started: 2026-04-25
+
+## Codebase Patterns
+- Monorepo with npm workspaces: root package.json manages client/ and server/ as workspaces
+- Use `npm run dev --prefix <workspace>` to run workspace scripts from root
+- Frontend: Vite + React 18 + TypeScript with `react-router-dom` for routing
+- Backend: Express + TypeScript, run with `tsx watch` for hot reload
+- Both use `"type": "module"` (ESM) and `"moduleResolution": "bundler"`
+- Port convention: frontend 5173, backend 3001
+- Typecheck: run `npm run typecheck` in each workspace separately
+- Use `crypto.randomUUID()` for browser-side UUID generation (no extra dependency needed)
+- Use `sessionStorage` for session-scoped user data (username, color)
+
+## [2026-04-25] - US-001
+- What was implemented: Full project scaffolding with React frontend and Node.js backend
+- Files changed: package.json, .gitignore, client/ (package.json, tsconfig.json, vite.config.ts, index.html, src/main.tsx, src/App.tsx, src/pages/Landing.tsx, src/pages/Whiteboard.tsx), server/ (package.json, tsconfig.json, src/index.ts)
+- **Learnings for future iterations:**
+  - Port 3001 may already be in use on shared machines - verify before testing server
+  - Dependencies installed: roughjs (hand-drawn rendering), zustand (state), ws (WebSocket), concurrently (dual dev server), react-router-dom (routing)
+  - Client build (`npm run build --prefix client`) typechecks AND bundles - use as end-to-end verification
+---
+
+## [2026-04-25] - US-002
+- What was implemented: Username entry landing page with validation, random color assignment, and session storage
+- Files changed: client/src/constants.ts (preset colors), client/src/pages/Landing.tsx (form with validation), client/src/pages/Whiteboard.tsx (session storage guard)
+- **Learnings for future iterations:**
+  - Landing page uses inline styles (no CSS framework yet) — keep consistent with this pattern
+  - Whiteboard page guards against missing username by redirecting to /
+  - User color is randomly selected from PRESET_COLORS and shown on the whiteboard page
+  - Dev server may fall back to port 5174 if 5173 is in use — always check actual port
+  - Playwright tests use `python3` (not `python`) on this machine
+---
