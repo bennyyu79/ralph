@@ -87,7 +87,11 @@ function drawElement(
   }
 }
 
-function Canvas() {
+interface CanvasProps {
+  onTextClick?: (x: number, y: number) => void;
+}
+
+function Canvas({ onTextClick }: CanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const elements = useCanvasStore((state) => state.elements);
   const addElement = useCanvasStore((state) => state.addElement);
@@ -162,6 +166,11 @@ function Canvas() {
 
   const handleMouseDown = (e: React.MouseEvent) => {
     const pos = getCanvasPos(e);
+
+    if (selectedTool === 'text' && onTextClick) {
+      onTextClick(pos.x, pos.y);
+      return;
+    }
 
     if (isShapeTool(selectedTool)) {
       isDrawing.current = true;
@@ -262,7 +271,7 @@ function Canvas() {
         width: '100%',
         height: '100%',
         display: 'block',
-        cursor: isDrawingTool(selectedTool) ? 'crosshair' : 'default',
+        cursor: isDrawingTool(selectedTool) ? 'crosshair' : selectedTool === 'text' ? 'text' : 'default',
       }}
       onMouseDown={handleMouseDown}
       onMouseMove={handleMouseMove}
