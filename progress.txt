@@ -1,0 +1,3 @@
+Progress log for Collaborative Whiteboard MVP
+Branch: ralph/collaborative-whiteboard
+Started: 2026-04-25

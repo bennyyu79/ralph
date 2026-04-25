@@ -1,0 +1,311 @@
+{
+  "project": "Collaborative Whiteboard MVP",
+  "branchName": "ralph/collaborative-whiteboard",
+  "description": "Build an online collaborative whiteboard similar to Excalidraw with core drawing primitives, real-time multi-user collaboration via WebSocket, and basic canvas persistence. MVP targets desktop browsers with a hand-drawn aesthetic.",
+  "userStories": [
+    {
+      "id": "US-001",
+      "title": "Set up project scaffolding",
+      "description": "As a developer, I need a project structure with React frontend and Node.js backend so I can build the whiteboard.",
+      "acceptanceCriteria": [
+        "Initialize React frontend (Vite + React + TypeScript) in a client/ directory",
+        "Initialize Node.js backend (Express + TypeScript) in a server/ directory",
+        "Frontend has basic routing: / (landing) and /whiteboard/:roomId (canvas)",
+        "Backend starts on port 3001, frontend dev server on port 5173",
+        "Install roughjs for hand-drawn rendering style",
+        "Install zustand for frontend state management",
+        "Install ws for WebSocket server",
+        "npm run dev starts both frontend and backend successfully",
+        "Typecheck passes"
+      ],
+      "priority": 1,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-002",
+      "title": "Username entry landing page",
+      "description": "As a user, I want to enter a name before accessing the canvas so collaborators know who is who.",
+      "acceptanceCriteria": [
+        "Landing page at / shows a text input for username and a Join button",
+        "Username must be 1-20 characters, non-empty (show error if invalid)",
+        "After entering name and clicking Join, user is redirected to /whiteboard/<random-uuid>",
+        "Username is stored in session storage",
+        "Each user gets a randomly assigned color (stored in session storage) with at least 10 preset colors",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 2,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-003",
+      "title": "Render canvas with element store",
+      "description": "As a developer, I need a canvas that renders drawing elements so I can build drawing tools on top of it.",
+      "acceptanceCriteria": [
+        "Canvas page at /whiteboard/:roomId shows a full-screen canvas with dot grid background",
+        "Zustand store holds an array of elements with fields: id (uuid), type (rectangle|ellipse|arrow|line|freeline|text), x, y, width, height, strokeColor, fillColor, strokeWidth",
+        "Elements are rendered on canvas using roughjs for hand-drawn style",
+        "Store has addElement and removeElement actions that trigger re-render",
+        "Hardcode 3 sample elements to verify rendering works",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 3,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-004",
+      "title": "Add left toolbar with drawing tools",
+      "description": "As a user, I want a toolbar with drawing tools so I can choose what to draw.",
+      "acceptanceCriteria": [
+        "Vertical toolbar on the left side with icons for: selection, rectangle, ellipse, arrow, line, freehand, text, eraser",
+        "Clicking a tool button activates it and highlights it visually",
+        "Active tool is stored in the zustand store as selectedTool",
+        "Selection tool is the default on page load",
+        "Keyboard shortcuts: 1=selection, 2=rectangle, 3=ellipse, 4=arrow, 5=line, 6=freehand, 7=text, d=eraser",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 4,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-005",
+      "title": "Draw shapes on canvas",
+      "description": "As a user, I want to draw rectangles, ellipses, arrows, and lines by clicking and dragging on the canvas.",
+      "acceptanceCriteria": [
+        "With rectangle/ellipse/arrow/line tool active: mousedown on canvas sets start point, mousemove shows preview, mouseup creates the element",
+        "Created element uses start point as top-left and cursor position as bottom-right for dimensions",
+        "Elements get default styling: black stroke, transparent fill, 2px stroke width",
+        "Arrow elements render with an arrowhead at the end",
+        "Preview element follows cursor during drag (semi-transparent)",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 5,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-006",
+      "title": "Draw freehand paths on canvas",
+      "description": "As a user, I want to sketch freely on the canvas so I can draw custom shapes.",
+      "acceptanceCriteria": [
+        "With freehand tool active: mousedown starts a path, mousemove adds points, mouseup finalizes it",
+        "Freehand elements stored as type=freeline with an array of {x, y} points",
+        "Roughjs renders the path as a connected polyline with hand-drawn style",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 6,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-007",
+      "title": "Add text elements on canvas",
+      "description": "As a user, I want to add text labels to my diagrams.",
+      "acceptanceCriteria": [
+        "With text tool active: clicking on canvas places a text element at that position",
+        "An inline contenteditable div appears for typing text",
+        "Pressing Enter or clicking elsewhere confirms the text and closes the input",
+        "Pressing Escape cancels text input",
+        "Empty text (only whitespace) does not create an element",
+        "Text element stored as type=text with a text field",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 7,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-008",
+      "title": "Select and move elements",
+      "description": "As a user, I want to select elements and move them so I can arrange my diagram.",
+      "acceptanceCriteria": [
+        "With selection tool: clicking an element selects it and shows a bounding box with 4 corner handles",
+        "Dragging a selected element moves it, mouseup finalizes the new position",
+        "Clicking empty canvas deselects the current element",
+        "selectedElementId stored in zustand store",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 8,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-009",
+      "title": "Resize and delete elements",
+      "description": "As a user, I want to resize elements using handles and delete them with the eraser or Delete key.",
+      "acceptanceCriteria": [
+        "Dragging a corner handle on a selected element resizes it (minimum 20x20 pixels for shapes)",
+        "With eraser tool: clicking an element removes it from the canvas",
+        "Pressing Delete or Backspace key removes the selected element",
+        "Eraser cursor shows a small X icon",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 9,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-010",
+      "title": "Canvas pan and zoom",
+      "description": "As a user, I want to pan and zoom the canvas so I can work on large diagrams.",
+      "acceptanceCriteria": [
+        "Scroll wheel zooms in/out (range 50% to 400%), centered on cursor position",
+        "Space+drag or middle mouse button pans the canvas",
+        "Pan offset (offsetX, offsetY) and zoom level stored in zustand store",
+        "All element rendering accounts for current pan and zoom transform",
+        "A zoom indicator shows current percentage in the bottom-left corner",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 10,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-011",
+      "title": "Properties panel for element styling",
+      "description": "As a user, I want to change color and stroke of selected elements so my diagrams are clear and readable.",
+      "acceptanceCriteria": [
+        "Properties panel appears on the right when an element is selected",
+        "Panel closes when no element is selected",
+        "Stroke color picker with 8 preset color swatches",
+        "Fill color picker with same 8 colors plus a transparent option (crossed icon)",
+        "Stroke width selector with 3 options: thin (1px), normal (2px), thick (4px)",
+        "Changes apply immediately to the element on canvas",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 11,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-012",
+      "title": "Add rooms table to database",
+      "description": "As a developer, I need a database to store whiteboard rooms so I can persist canvas data.",
+      "acceptanceCriteria": [
+        "Set up SQLite database with better-sqlite3 in server/ directory",
+        "Create rooms table with columns: id (TEXT PRIMARY KEY, UUID), data (TEXT, JSON), updated_at (DATETIME)",
+        "Run migration on server startup if table does not exist",
+        "Add REST endpoint: POST /api/rooms (create room with empty data)",
+        "Add REST endpoint: GET /api/rooms/:id (return room data)",
+        "Add REST endpoint: PUT /api/rooms/:id (update room data)",
+        "Typecheck passes",
+        "Tests pass"
+      ],
+      "priority": 12,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-013",
+      "title": "Save and load whiteboard from server",
+      "description": "As a user, I want my whiteboard to persist so I can return to it later.",
+      "acceptanceCriteria": [
+        "On page load, GET /api/rooms/:roomId loads saved elements into the canvas",
+        "Auto-save: every 30 seconds, PUT /api/rooms/:roomId saves the current elements array as JSON",
+        "Save button in top toolbar triggers an immediate manual save",
+        "Status indicator in top bar shows Saved / Saving... / Unsaved changes",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 13,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-014",
+      "title": "Share whiteboard via link",
+      "description": "As a user, I want to copy a shareable link so others can join the same whiteboard.",
+      "acceptanceCriteria": [
+        "Share button in top toolbar copies window.location.href to clipboard",
+        "On landing page: if URL has /whiteboard/:roomId, skip to canvas (after username entry)",
+        "Toast notification Link copied! appears for 2 seconds after copying",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 14,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-015",
+      "title": "Undo and redo with keyboard shortcuts",
+      "description": "As a user, I want to undo and redo my actions so I can recover from mistakes.",
+      "acceptanceCriteria": [
+        "Ctrl+Z undoes the last local action, Ctrl+Shift+Z (or Cmd+Shift+Z on Mac) redoes",
+        "Toolbar buttons for undo and redo arrows in the top bar",
+        "Maintain a local undo stack (max 50 entries) of canvas state snapshots",
+        "Undo only affects the local user's own actions, not remote collaborators' changes",
+        "Disabled state: undo button disabled when no actions to undo, redo button disabled when nothing to redo",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 15,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-016",
+      "title": "WebSocket server for real-time collaboration",
+      "description": "As a developer, I need a WebSocket server that broadcasts canvas changes so multiple users can collaborate in real time.",
+      "acceptanceCriteria": [
+        "WebSocket server on port 3001 using ws library, endpoint at /ws/:roomId",
+        "On connect: send the current canvas state to the new user",
+        "Message types: ELEMENT_ADDED, ELEMENT_UPDATED, ELEMENT_DELETED, CURSOR_MOVE, USER_JOINED, USER_LEFT",
+        "Broadcast element changes to all connected clients in the same room (excluding sender)",
+        "Last-writer-wins conflict resolution: use element id + updatedAt timestamp",
+        "Typecheck passes",
+        "Tests pass"
+      ],
+      "priority": 16,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-017",
+      "title": "Show collaborator cursors and presence",
+      "description": "As a user, I want to see other users' cursors and a presence list so I know who is collaborating with me.",
+      "acceptanceCriteria": [
+        "Each connected user sees colored cursors of other users with their username label following the cursor position",
+        "Presence list in top-right corner shows usernames and colored dots of all connected users",
+        "When a user disconnects, their cursor and presence entry are removed",
+        "WebSocket connection drops show a Reconnecting banner at the top of the page",
+        "Cursor updates throttled to 60fps (using requestAnimationFrame)",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 17,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-018",
+      "title": "Sync element changes in real time",
+      "description": "As a user, I want my drawing changes to appear on other users' canvases in real time.",
+      "acceptanceCriteria": [
+        "When a user creates an element, it is broadcast via WebSocket and appears on all other clients within 2 seconds",
+        "When a user modifies an element (move, resize, style change), the update is broadcast",
+        "When a user deletes an element, the deletion is broadcast",
+        "Incoming changes are applied to the local canvas state automatically",
+        "Reconnect after network interruption: re-fetch latest state from server and sync",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 18,
+      "passes": false,
+      "notes": ""
+    }
+  ]
+}
