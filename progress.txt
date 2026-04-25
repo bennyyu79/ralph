@@ -96,3 +96,15 @@ Started: 2026-04-25
   - Confirm on Enter (no Shift), cancel on Escape, confirm on blur if non-empty
   - Text renders on canvas but may not be visible in low-res screenshots (pixel check confirms presence)
 ---
+
+## [2026-04-25] - US-008
+- What was implemented: Element selection with hit detection, bounding box rendering with corner handles, drag-to-move
+- Files changed: client/src/components/Canvas.tsx (hitTestElement, drawSelectionBox, isDragging, selection mouse handlers)
+- **Learnings for future iterations:**
+  - Hit detection uses threshold-based bounding box for rectangles/ellipses/text, distance-to-segment for lines/arrows/freelines
+  - Selection box drawn on native canvas context (not roughjs) with 4 corner handles
+  - Drag offset calculated at mousedown to prevent element snapping to cursor
+  - Freeline drag shifts all points by the same delta and recomputes bounding box
+  - Elements iterated in reverse order for hit testing so topmost element is selected first
+  - selectedElementId stored in zustand store, set to null when clicking empty canvas
+---
