@@ -47,3 +47,13 @@ Started: 2026-04-25
   - Elements have id, type, x, y, width, height, strokeColor, fillColor, strokeWidth fields
   - Arrow rendering: roughjs line + manual arrowhead drawn on native canvas context
 ---
+
+## [2026-04-25] - US-004
+- What was implemented: Left toolbar with 8 drawing tools, keyboard shortcuts, and tool state in zustand store
+- Files changed: client/src/store.ts (added ToolType, selectedTool, selectedElementId to store), client/src/components/Toolbar.tsx (vertical toolbar with SVG icons), client/src/pages/Whiteboard.tsx (added Toolbar component)
+- **Learnings for future iterations:**
+  - Toolbar uses SVG icons from Lucide-style paths, inline styled
+  - Keyboard shortcuts: 1-7 for tools, d for eraser. Handled by keydown listener that prevents default when not ctrl/meta
+  - Store now has selectedTool (defaults to 'selection') and selectedElementId (defaults to null) for future use
+  - Toolbar is positioned absolute, left=12px, centered vertically with translateY(-50%)
+---
