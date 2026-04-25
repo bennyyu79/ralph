@@ -72,3 +72,14 @@ Started: 2026-04-25
   - Use `useCallback` for render function when it's in useEffect dependencies
   - React.MouseEvent needs `{ clientX: number; clientY: number }` type for getCanvasPos (not plain MouseEvent)
 ---
+
+## [2026-04-25] - US-006
+- What was implemented: Freehand drawing with point array storage and roughjs polyline rendering
+- Files changed: client/src/store.ts (added points field to Element interface), client/src/components/Canvas.tsx (freeline rendering, freehand mouse handling)
+- **Learnings for future iterations:**
+  - Freeline elements store `points: {x, y}[]` array in addition to bounding box fields
+  - Render freelines as connected line segments using roughjs (one segment per pair of points)
+  - Freehand needs at least 3 points to create element (mousedown + 2+ mousemove events)
+  - Use `useRef` for accumulating points array during drawing, `useState` for preview element
+  - Don't use type predicate for `isShapeTool` — TypeScript narrows remaining types incorrectly
+---

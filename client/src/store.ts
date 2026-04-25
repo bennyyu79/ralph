@@ -14,6 +14,7 @@ export interface Element {
   fillColor: string;
   strokeWidth: number;
   text?: string;
+  points?: { x: number; y: number }[];
 }
 
 interface CanvasState {

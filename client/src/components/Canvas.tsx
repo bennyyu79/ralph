@@ -62,9 +62,19 @@ function drawElement(
       rc.draw(drawable);
       break;
     }
-    case 'freeline':
-      // TODO: US-006
+    case 'freeline': {
+      if (el.points && el.points.length > 1) {
+        for (let i = 1; i < el.points.length; i++) {
+          const drawable = rc.line(
+            el.points[i - 1].x, el.points[i - 1].y,
+            el.points[i].x, el.points[i].y,
+            { stroke: el.strokeColor, strokeWidth: el.strokeWidth }
+          );
+          rc.draw(drawable);
+        }
+      }
       break;
+    }
     case 'text':
       ctx.font = `${el.strokeWidth * 8 + 12}px system-ui, sans-serif`;
       ctx.fillStyle = el.strokeColor;
@@ -86,6 +96,7 @@ function Canvas() {
   const [preview, setPreview] = useState<Element | null>(null);
   const isDrawing = useRef(false);
   const startPoint = useRef({ x: 0, y: 0 });
+  const freelinePoints = useRef<{ x: number; y: number }[]>([]);
 
   const render = useCallback(() => {
     const canvas = canvasRef.current;
@@ -144,47 +155,98 @@ function Canvas() {
     };
   };
 
-  const isShapeTool = (tool: string): tool is ElementType =>
+  const isShapeTool = (tool: string) =>
     ['rectangle', 'ellipse', 'arrow', 'line'].includes(tool);
 
+  const isDrawingTool = (tool: string) => isShapeTool(tool) || tool === 'freeline';
+
   const handleMouseDown = (e: React.MouseEvent) => {
-    if (!isShapeTool(selectedTool)) return;
     const pos = getCanvasPos(e);
-    isDrawing.current = true;
-    startPoint.current = pos;
+
+    if (isShapeTool(selectedTool)) {
+      isDrawing.current = true;
+      startPoint.current = pos;
+    } else if (selectedTool === 'freeline') {
+      isDrawing.current = true;
+      freelinePoints.current = [pos];
+    }
   };
 
   const handleMouseMove = (e: React.MouseEvent) => {
     if (!isDrawing.current) return;
     const pos = getCanvasPos(e);
-    const x = Math.min(startPoint.current.x, pos.x);
-    const y = Math.min(startPoint.current.y, pos.y);
-    const width = Math.abs(pos.x - startPoint.current.x);
-    const height = Math.abs(pos.y - startPoint.current.y);
 
-    setPreview({
-      id: 'preview',
-      type: selectedTool as ElementType,
-      x,
-      y,
-      width,
-      height,
-      strokeColor: '#000000',
-      fillColor: 'transparent',
-      strokeWidth: 2,
-    });
+    if (selectedTool === 'freeline') {
+      freelinePoints.current.push(pos);
+      const points = freelinePoints.current;
+
+      let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+      for (const p of points) {
+        if (p.x < minX) minX = p.x;
+        if (p.y < minY) minY = p.y;
+        if (p.x > maxX) maxX = p.x;
+        if (p.y > maxY) maxY = p.y;
+      }
+
+      setPreview({
+        id: 'preview',
+        type: 'freeline',
+        x: minX,
+        y: minY,
+        width: maxX - minX,
+        height: maxY - minY,
+        strokeColor: '#000000',
+        fillColor: 'transparent',
+        strokeWidth: 2,
+        points,
+      });
+    } else if (isShapeTool(selectedTool)) {
+      const x = Math.min(startPoint.current.x, pos.x);
+      const y = Math.min(startPoint.current.y, pos.y);
+      const width = Math.abs(pos.x - startPoint.current.x);
+      const height = Math.abs(pos.y - startPoint.current.y);
+
+      setPreview({
+        id: 'preview',
+        type: selectedTool as ElementType,
+        x, y, width, height,
+        strokeColor: '#000000',
+        fillColor: 'transparent',
+        strokeWidth: 2,
+      });
+    }
   };
 
   const handleMouseUp = () => {
-    if (!isDrawing.current || !preview) return;
+    if (!isDrawing.current) return;
     isDrawing.current = false;
 
-    // Only create element if it has meaningful size (at least 10px)
-    if (preview.width >= 10 || preview.height >= 10) {
+    if (selectedTool === 'freeline' && freelinePoints.current.length > 2) {
+      const points = freelinePoints.current;
+      let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+      for (const p of points) {
+        if (p.x < minX) minX = p.x;
+        if (p.y < minY) minY = p.y;
+        if (p.x > maxX) maxX = p.x;
+        if (p.y > maxY) maxY = p.y;
+      }
       addElement({
-        ...preview,
         id: crypto.randomUUID(),
+        type: 'freeline',
+        x: minX,
+        y: minY,
+        width: maxX - minX,
+        height: maxY - minY,
+        strokeColor: '#000000',
+        fillColor: 'transparent',
+        strokeWidth: 2,
+        points,
       });
+      freelinePoints.current = [];
+    } else if (isShapeTool(selectedTool) && preview) {
+      if (preview.width >= 10 || preview.height >= 10) {
+        addElement({ ...preview, id: crypto.randomUUID() });
+      }
     }
 
     setPreview(null);
@@ -200,7 +262,7 @@ function Canvas() {
         width: '100%',
         height: '100%',
         display: 'block',
-        cursor: isShapeTool(selectedTool) ? 'crosshair' : 'default',
+        cursor: isDrawingTool(selectedTool) ? 'crosshair' : 'default',
       }}
       onMouseDown={handleMouseDown}
       onMouseMove={handleMouseMove}
