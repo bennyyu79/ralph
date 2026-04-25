@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 
 export type ElementType = 'rectangle' | 'ellipse' | 'arrow' | 'line' | 'freeline' | 'text';
+export type ToolType = ElementType | 'selection' | 'eraser';
 
 export interface Element {
   id: string;
@@ -21,6 +22,10 @@ interface CanvasState {
   removeElement: (id: string) => void;
   updateElement: (id: string, updates: Partial<Element>) => void;
   clearElements: () => void;
+  selectedTool: ToolType;
+  setSelectedTool: (tool: ToolType) => void;
+  selectedElementId: string | null;
+  setSelectedElementId: (id: string | null) => void;
 }
 
 export const useCanvasStore = create<CanvasState>((set) => ({
@@ -36,4 +41,8 @@ export const useCanvasStore = create<CanvasState>((set) => ({
       ),
     })),
   clearElements: () => set({ elements: [] }),
+  selectedTool: 'selection',
+  setSelectedTool: (tool) => set({ selectedTool: tool }),
+  selectedElementId: null,
+  setSelectedElementId: (id) => set({ selectedElementId: id }),
 }));

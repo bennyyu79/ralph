@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useCanvasStore } from '../store';
 import Canvas from '../components/Canvas';
+import Toolbar from '../components/Toolbar';
 
 const sampleElements = [
   { id: 'sample-1', type: 'rectangle' as const, x: 100, y: 100, width: 200, height: 120, strokeColor: '#3B82F6', fillColor: 'transparent', strokeWidth: 2 },
@@ -43,6 +44,7 @@ function Whiteboard() {
   return (
     <div style={{ position: 'relative', width: '100vw', height: '100vh', overflow: 'hidden' }}>
       <Canvas />
+      <Toolbar />
       <div style={{
         position: 'absolute',
         top: '12px',
