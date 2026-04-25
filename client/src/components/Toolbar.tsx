@@ -58,6 +58,14 @@ function Toolbar() {
 
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
+      // Don't intercept keys when typing in an input or contentEditable
+      if (e.target instanceof HTMLElement && (
+        e.target.tagName === 'INPUT' ||
+        e.target.tagName === 'TEXTAREA' ||
+        e.target.contentEditable === 'true'
+      )) {
+        return;
+      }
       const key = e.key.toLowerCase();
       const tool = tools.find((t) => t.key === key || t.key === e.key);
       if (tool && !(e.ctrlKey || e.metaKey)) {

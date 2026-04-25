@@ -1,8 +1,9 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useCanvasStore } from '../store';
 import Canvas from '../components/Canvas';
 import Toolbar from '../components/Toolbar';
+import TextInput from '../components/TextInput';
 
 const sampleElements = [
   { id: 'sample-1', type: 'rectangle' as const, x: 100, y: 100, width: 200, height: 120, strokeColor: '#3B82F6', fillColor: 'transparent', strokeWidth: 2 },
@@ -36,6 +37,32 @@ function Whiteboard() {
 
   const username = sessionStorage.getItem('username');
   const userColor = sessionStorage.getItem('userColor');
+  const [textInputPos, setTextInputPos] = useState<{ x: number; y: number } | null>(null);
+
+  const handleTextClick = (x: number, y: number) => {
+    setTextInputPos({ x, y });
+  };
+
+  const handleTextConfirm = (text: string) => {
+    if (!textInputPos) return;
+    addElement({
+      id: crypto.randomUUID(),
+      type: 'text',
+      x: textInputPos.x,
+      y: textInputPos.y,
+      width: text.length * 10,
+      height: 20,
+      strokeColor: '#000000',
+      fillColor: 'transparent',
+      strokeWidth: 2,
+      text,
+    });
+    setTextInputPos(null);
+  };
+
+  const handleTextCancel = () => {
+    setTextInputPos(null);
+  };
 
   if (!username) {
     return null; // Will redirect
@@ -43,8 +70,16 @@ function Whiteboard() {
 
   return (
     <div style={{ position: 'relative', width: '100vw', height: '100vh', overflow: 'hidden' }}>
-      <Canvas />
+      <Canvas onTextClick={handleTextClick} />
       <Toolbar />
+      {textInputPos && (
+        <TextInput
+          x={textInputPos.x}
+          y={textInputPos.y}
+          onConfirm={handleTextConfirm}
+          onCancel={handleTextCancel}
+        />
+      )}
       <div style={{
         position: 'absolute',
         top: '12px',

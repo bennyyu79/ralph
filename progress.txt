@@ -16,6 +16,9 @@ Started: 2026-04-25
 - Canvas component uses `RoughCanvas` class (not `roughCanvas` function) from roughjs
 - roughjs: `rc.rectangle/ellipse/line` returns `Drawable` — must call `rc.draw(drawable)` to render
 - Inline styles throughout (no CSS framework) — keep consistent
+- Canvas drawing: mousedown/mousemove/mouseup pattern with useRef for drawing state, useState for preview
+- Canvas cursor: `crosshair` for drawing tools, `default` for selection/other tools
+- Element created only if drag has meaningful size (width >= 10 or height >= 10)
 
 ## [2026-04-25] - US-001
 - What was implemented: Full project scaffolding with React frontend and Node.js backend
@@ -56,4 +59,52 @@ Started: 2026-04-25
   - Keyboard shortcuts: 1-7 for tools, d for eraser. Handled by keydown listener that prevents default when not ctrl/meta
   - Store now has selectedTool (defaults to 'selection') and selectedElementId (defaults to null) for future use
   - Toolbar is positioned absolute, left=12px, centered vertically with translateY(-50%)
+---
+
+## [2026-04-25] - US-005
+- What was implemented: Canvas mouse interaction for drawing shapes (rectangle, ellipse, arrow, line) with preview
+- Files changed: client/src/components/Canvas.tsx (extracted drawElement helper, added mouse down/move/up handlers, preview state, crosshair cursor)
+- **Learnings for future iterations:**
+  - Drawing flow: mousedown sets start point, mousemove shows semi-transparent preview via useState, mouseup creates element
+  - Preview element rendered with opacity=0.5 via globalAlpha
+  - Elements only created if width >= 10 or height >= 10 (prevents accidental dots)
+  - Canvas cursor: crosshair for shape tools, default otherwise
+  - Use `useCallback` for render function when it's in useEffect dependencies
+  - React.MouseEvent needs `{ clientX: number; clientY: number }` type for getCanvasPos (not plain MouseEvent)
+---
+
+## [2026-04-25] - US-006
+- What was implemented: Freehand drawing with point array storage and roughjs polyline rendering
+- Files changed: client/src/store.ts (added points field to Element interface), client/src/components/Canvas.tsx (freeline rendering, freehand mouse handling)
+- **Learnings for future iterations:**
+  - Freeline elements store `points: {x, y}[]` array in addition to bounding box fields
+  - Render freelines as connected line segments using roughjs (one segment per pair of points)
+  - Freehand needs at least 3 points to create element (mousedown + 2+ mousemove events)
+  - Use `useRef` for accumulating points array during drawing, `useState` for preview element
+  - Don't use type predicate for `isShapeTool` — TypeScript narrows remaining types incorrectly
+---
+
+## [2026-04-25] - US-007
+- What was implemented: Text element input with contentEditable overlay, text tool handling in Canvas
+- Files changed: client/src/components/TextInput.tsx (contentEditable component with Enter/Escape/blur handling), client/src/components/Canvas.tsx (onTextClick prop, text tool mouse handling), client/src/pages/Whiteboard.tsx (TextInput integration, text element creation)
+- **Learnings for future iterations:**
+  - TextInput uses contentEditable div with auto-focus via useEffect
+  - Canvas needs onTextClick callback prop to communicate text placement back to parent
+  - Text elements use native canvas fillText (not roughjs) for rendering
+  - Font size formula: strokeWidth * 8 + 12 (gives 28px for default strokeWidth=2)
+  - Text element width = text.length * 10, height = 20 (fixed)
+  - Confirm on Enter (no Shift), cancel on Escape, confirm on blur if non-empty
+  - Text renders on canvas but may not be visible in low-res screenshots (pixel check confirms presence)
+---
+
+## [2026-04-25] - US-008
+- What was implemented: Element selection with hit detection, bounding box rendering with corner handles, drag-to-move
+- Files changed: client/src/components/Canvas.tsx (hitTestElement, drawSelectionBox, isDragging, selection mouse handlers)
+- **Learnings for future iterations:**
+  - Hit detection uses threshold-based bounding box for rectangles/ellipses/text, distance-to-segment for lines/arrows/freelines
+  - Selection box drawn on native canvas context (not roughjs) with 4 corner handles
+  - Drag offset calculated at mousedown to prevent element snapping to cursor
+  - Freeline drag shifts all points by the same delta and recomputes bounding box
+  - Elements iterated in reverse order for hit testing so topmost element is selected first
+  - selectedElementId stored in zustand store, set to null when clicking empty canvas
 ---
