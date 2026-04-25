@@ -12,6 +12,10 @@ Started: 2026-04-25
 - Typecheck: run `npm run typecheck` in each workspace separately
 - Use `crypto.randomUUID()` for browser-side UUID generation (no extra dependency needed)
 - Use `sessionStorage` for session-scoped user data (username, color)
+- Zustand store in `client/src/store.ts` — all canvas state lives here
+- Canvas component uses `RoughCanvas` class (not `roughCanvas` function) from roughjs
+- roughjs: `rc.rectangle/ellipse/line` returns `Drawable` — must call `rc.draw(drawable)` to render
+- Inline styles throughout (no CSS framework) — keep consistent
 
 ## [2026-04-25] - US-001
 - What was implemented: Full project scaffolding with React frontend and Node.js backend
@@ -31,4 +35,15 @@ Started: 2026-04-25
   - User color is randomly selected from PRESET_COLORS and shown on the whiteboard page
   - Dev server may fall back to port 5174 if 5173 is in use — always check actual port
   - Playwright tests use `python3` (not `python`) on this machine
+---
+
+## [2026-04-25] - US-003
+- What was implemented: Canvas rendering with dot grid background, Zustand element store, roughjs rendering
+- Files changed: client/src/store.ts (element types and zustand store), client/src/components/Canvas.tsx (canvas with dot grid and roughjs rendering), client/src/pages/Whiteboard.tsx (seeds 3 sample elements)
+- **Learnings for future iterations:**
+  - Zustand store holds Element array with addElement, removeElement, updateElement, clearElements actions
+  - Canvas uses RoughCanvas class from roughjs — create with `new RoughCanvas(canvas)`, then `rc.draw(rc.rectangle(...))` pattern
+  - Canvas component handles DPR scaling and resize events
+  - Elements have id, type, x, y, width, height, strokeColor, fillColor, strokeWidth fields
+  - Arrow rendering: roughjs line + manual arrowhead drawn on native canvas context
 ---
