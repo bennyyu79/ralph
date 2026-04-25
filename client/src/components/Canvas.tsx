@@ -1,12 +1,93 @@
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { RoughCanvas } from 'roughjs/bin/canvas';
 import { useCanvasStore } from '../store';
+import type { Element, ElementType } from '../store';
+
+function drawElement(
+  rc: RoughCanvas,
+  ctx: CanvasRenderingContext2D,
+  el: Element,
+  options?: { opacity?: number }
+) {
+  if (options?.opacity !== undefined) {
+    ctx.globalAlpha = options.opacity;
+  }
+
+  switch (el.type) {
+    case 'rectangle': {
+      const drawable = rc.rectangle(el.x, el.y, el.width, el.height, {
+        stroke: el.strokeColor,
+        fill: el.fillColor === 'transparent' ? undefined : el.fillColor,
+        strokeWidth: el.strokeWidth,
+      });
+      rc.draw(drawable);
+      break;
+    }
+    case 'ellipse': {
+      const drawable = rc.ellipse(el.x + el.width / 2, el.y + el.height / 2, el.width, el.height, {
+        stroke: el.strokeColor,
+        fill: el.fillColor === 'transparent' ? undefined : el.fillColor,
+        strokeWidth: el.strokeWidth,
+      });
+      rc.draw(drawable);
+      break;
+    }
+    case 'arrow': {
+      const drawable = rc.line(el.x, el.y, el.x + el.width, el.y + el.height, {
+        stroke: el.strokeColor,
+        strokeWidth: el.strokeWidth,
+      });
+      rc.draw(drawable);
+      // Arrowhead
+      const angle = Math.atan2(el.height, el.width);
+      const headLen = 12;
+      const tipX = el.x + el.width;
+      const tipY = el.y + el.height;
+      ctx.beginPath();
+      ctx.strokeStyle = el.strokeColor;
+      ctx.fillStyle = el.strokeColor;
+      ctx.lineWidth = el.strokeWidth;
+      ctx.moveTo(tipX, tipY);
+      ctx.lineTo(tipX - headLen * Math.cos(angle - Math.PI / 6), tipY - headLen * Math.sin(angle - Math.PI / 6));
+      ctx.moveTo(tipX, tipY);
+      ctx.lineTo(tipX - headLen * Math.cos(angle + Math.PI / 6), tipY - headLen * Math.sin(angle + Math.PI / 6));
+      ctx.stroke();
+      break;
+    }
+    case 'line': {
+      const drawable = rc.line(el.x, el.y, el.x + el.width, el.y + el.height, {
+        stroke: el.strokeColor,
+        strokeWidth: el.strokeWidth,
+      });
+      rc.draw(drawable);
+      break;
+    }
+    case 'freeline':
+      // TODO: US-006
+      break;
+    case 'text':
+      ctx.font = `${el.strokeWidth * 8 + 12}px system-ui, sans-serif`;
+      ctx.fillStyle = el.strokeColor;
+      ctx.fillText(el.text || '', el.x, el.y + el.height);
+      break;
+  }
+
+  if (options?.opacity !== undefined) {
+    ctx.globalAlpha = 1;
+  }
+}
 
 function Canvas() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const elements = useCanvasStore((state) => state.elements);
+  const addElement = useCanvasStore((state) => state.addElement);
+  const selectedTool = useCanvasStore((state) => state.selectedTool);
 
-  const render = () => {
+  const [preview, setPreview] = useState<Element | null>(null);
+  const isDrawing = useRef(false);
+  const startPoint = useRef({ x: 0, y: 0 });
+
+  const render = useCallback(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
 
@@ -37,70 +118,77 @@ function Canvas() {
     const rc = new RoughCanvas(canvas);
 
     for (const el of elements) {
-      switch (el.type) {
-        case 'rectangle': {
-          const drawable = rc.rectangle(el.x, el.y, el.width, el.height, {
-            stroke: el.strokeColor,
-            fill: el.fillColor === 'transparent' ? undefined : el.fillColor,
-            strokeWidth: el.strokeWidth,
-          });
-          rc.draw(drawable);
-          break;
-        }
-        case 'ellipse': {
-          const drawable = rc.ellipse(el.x + el.width / 2, el.y + el.height / 2, el.width, el.height, {
-            stroke: el.strokeColor,
-            fill: el.fillColor === 'transparent' ? undefined : el.fillColor,
-            strokeWidth: el.strokeWidth,
-          });
-          rc.draw(drawable);
-          break;
-        }
-        case 'arrow': {
-          const drawable = rc.line(el.x, el.y, el.x + el.width, el.y + el.height, {
-            stroke: el.strokeColor,
-            strokeWidth: el.strokeWidth,
-          });
-          rc.draw(drawable);
-          // Arrowhead
-          const angle = Math.atan2(el.height, el.width);
-          const headLen = 12;
-          const tipX = el.x + el.width;
-          const tipY = el.y + el.height;
-          ctx.beginPath();
-          ctx.strokeStyle = el.strokeColor;
-          ctx.fillStyle = el.strokeColor;
-          ctx.lineWidth = el.strokeWidth;
-          ctx.moveTo(tipX, tipY);
-          ctx.lineTo(tipX - headLen * Math.cos(angle - Math.PI / 6), tipY - headLen * Math.sin(angle - Math.PI / 6));
-          ctx.moveTo(tipX, tipY);
-          ctx.lineTo(tipX - headLen * Math.cos(angle + Math.PI / 6), tipY - headLen * Math.sin(angle + Math.PI / 6));
-          ctx.stroke();
-          break;
-        }
-        case 'line': {
-          const drawable = rc.line(el.x, el.y, el.x + el.width, el.y + el.height, {
-            stroke: el.strokeColor,
-            strokeWidth: el.strokeWidth,
-          });
-          rc.draw(drawable);
-          break;
-        }
-        case 'text':
-          ctx.font = `${el.strokeWidth * 8 + 12}px system-ui, sans-serif`;
-          ctx.fillStyle = el.strokeColor;
-          ctx.fillText(el.text || '', el.x, el.y + el.height);
-          break;
-      }
+      drawElement(rc, ctx, el);
     }
-  };
+
+    // Render preview
+    if (preview) {
+      drawElement(rc, ctx, preview, { opacity: 0.5 });
+    }
+  }, [elements, preview]);
 
   useEffect(() => {
     render();
     const handleResize = () => render();
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
-  }, [elements]);
+  }, [render]);
+
+  const getCanvasPos = (e: { clientX: number; clientY: number }) => {
+    const canvas = canvasRef.current;
+    if (!canvas) return { x: 0, y: 0 };
+    const rect = canvas.getBoundingClientRect();
+    return {
+      x: e.clientX - rect.left,
+      y: e.clientY - rect.top,
+    };
+  };
+
+  const isShapeTool = (tool: string): tool is ElementType =>
+    ['rectangle', 'ellipse', 'arrow', 'line'].includes(tool);
+
+  const handleMouseDown = (e: React.MouseEvent) => {
+    if (!isShapeTool(selectedTool)) return;
+    const pos = getCanvasPos(e);
+    isDrawing.current = true;
+    startPoint.current = pos;
+  };
+
+  const handleMouseMove = (e: React.MouseEvent) => {
+    if (!isDrawing.current) return;
+    const pos = getCanvasPos(e);
+    const x = Math.min(startPoint.current.x, pos.x);
+    const y = Math.min(startPoint.current.y, pos.y);
+    const width = Math.abs(pos.x - startPoint.current.x);
+    const height = Math.abs(pos.y - startPoint.current.y);
+
+    setPreview({
+      id: 'preview',
+      type: selectedTool as ElementType,
+      x,
+      y,
+      width,
+      height,
+      strokeColor: '#000000',
+      fillColor: 'transparent',
+      strokeWidth: 2,
+    });
+  };
+
+  const handleMouseUp = () => {
+    if (!isDrawing.current || !preview) return;
+    isDrawing.current = false;
+
+    // Only create element if it has meaningful size (at least 10px)
+    if (preview.width >= 10 || preview.height >= 10) {
+      addElement({
+        ...preview,
+        id: crypto.randomUUID(),
+      });
+    }
+
+    setPreview(null);
+  };
 
   return (
     <canvas
@@ -112,7 +200,11 @@ function Canvas() {
         width: '100%',
         height: '100%',
         display: 'block',
+        cursor: isShapeTool(selectedTool) ? 'crosshair' : 'default',
       }}
+      onMouseDown={handleMouseDown}
+      onMouseMove={handleMouseMove}
+      onMouseUp={handleMouseUp}
     />
   );
 }
