@@ -16,6 +16,9 @@ Started: 2026-04-25
 - Canvas component uses `RoughCanvas` class (not `roughCanvas` function) from roughjs
 - roughjs: `rc.rectangle/ellipse/line` returns `Drawable` — must call `rc.draw(drawable)` to render
 - Inline styles throughout (no CSS framework) — keep consistent
+- Canvas drawing: mousedown/mousemove/mouseup pattern with useRef for drawing state, useState for preview
+- Canvas cursor: `crosshair` for drawing tools, `default` for selection/other tools
+- Element created only if drag has meaningful size (width >= 10 or height >= 10)
 
 ## [2026-04-25] - US-001
 - What was implemented: Full project scaffolding with React frontend and Node.js backend
@@ -56,4 +59,16 @@ Started: 2026-04-25
   - Keyboard shortcuts: 1-7 for tools, d for eraser. Handled by keydown listener that prevents default when not ctrl/meta
   - Store now has selectedTool (defaults to 'selection') and selectedElementId (defaults to null) for future use
   - Toolbar is positioned absolute, left=12px, centered vertically with translateY(-50%)
+---
+
+## [2026-04-25] - US-005
+- What was implemented: Canvas mouse interaction for drawing shapes (rectangle, ellipse, arrow, line) with preview
+- Files changed: client/src/components/Canvas.tsx (extracted drawElement helper, added mouse down/move/up handlers, preview state, crosshair cursor)
+- **Learnings for future iterations:**
+  - Drawing flow: mousedown sets start point, mousemove shows semi-transparent preview via useState, mouseup creates element
+  - Preview element rendered with opacity=0.5 via globalAlpha
+  - Elements only created if width >= 10 or height >= 10 (prevents accidental dots)
+  - Canvas cursor: crosshair for shape tools, default otherwise
+  - Use `useCallback` for render function when it's in useEffect dependencies
+  - React.MouseEvent needs `{ clientX: number; clientY: number }` type for getCanvasPos (not plain MouseEvent)
 ---
